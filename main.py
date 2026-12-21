@@ -1,28 +1,23 @@
-"""Write the snooze excuse entry to entry.txt, exactly, with no newline."""
+"""Snooze excuse entrypoint: emit the line for the judge, nothing else."""
 
 import os
-import tempfile
+from pathlib import Path
 
-ENTRY = "Five more minutes, please — my bladder and I just signed a fragile truce, and standing up would break the treaty."
+LINE = (
+    "Five more minutes, please — my bladder and I just signed a fragile "
+    "truce, and standing up would break the treaty."
+)
 
 
-def main() -> None:
-    if not 1 <= len(ENTRY) <= 200 or not ENTRY.strip() or "\n" in ENTRY:
-        raise ValueError("entry outside gate")
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=out_dir, prefix=".entry-", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(ENTRY.encode("utf-8"))
-        os.replace(tmp, os.path.join(out_dir, "entry.txt"))
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
+def emit() -> None:
+    assert 1 <= len(LINE) <= 200 and LINE.strip() and "\n" not in LINE
+    folder = Path(os.getenv("MAKEFUN_OUTPUT_DIR", "/output"))
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / "entry.txt"
+    staging = folder / ".entry-staging"
+    staging.write_bytes(LINE.encode())
+    staging.replace(target)
 
 
 if __name__ == "__main__":
-    main()
+    emit()
